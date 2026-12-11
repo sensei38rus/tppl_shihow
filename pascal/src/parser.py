@@ -1,7 +1,7 @@
 from src.tokenizer import Token
 from src.type import Type
 from src.error import Syntax
-from src.nodes import Num, Var, Block, BinOp, UnOp, Assign, Empty
+from src.nodes import Num, Var, Block, BinOp, UnOp, Assign, Empty, Print
 class Parser:
     def __init__(self, tokens):
         self.tokens = tokens
@@ -62,7 +62,13 @@ class Parser:
             return self.complex_statement()
         if self.cur.type == Type.ID:
             return self.assignment()
+        if self.cur.type == Type.OP and self.cur.value.lower() == "print":
+            return self.print()
         return Empty()
+
+    def print(self):
+        self.eat(Type.OP, "print")
+        return Print(self.expr())
 
     # assignment ::= variable ASSIGN expr
     def assignment(self):
@@ -81,7 +87,7 @@ class Parser:
     # term ::= factor { ('*' | '/') factor }
     def term(self):
         node = self.factor()
-        while self.cur.type == Type.OP and self.cur.value in "*/":
+        while self.cur.type == Type.OP and self.cur.value in "*/mod":
             op = self.advance()
             node = BinOp(op.value, node, self.factor(), op)
         return node
@@ -92,6 +98,9 @@ class Parser:
         if tok.type == Type.OP and tok.value in "+-":
             self.advance()
             return UnOp(tok.value, self.factor())
+        # if tok.type == Type.OP and tok.value.lower() == "print":  
+        #     self.advance()
+        #     return Print(self.factor())
         if tok.type == Type.NUMBER:
             self.advance()
             return Num(float(tok.value) if "." in tok.value else int(tok.value))

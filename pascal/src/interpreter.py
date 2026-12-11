@@ -1,5 +1,5 @@
 from src.error import Runtime
-from src.nodes import Num, Var, Block, BinOp, UnOp, Assign, Empty
+from src.nodes import Num, Var, Block, BinOp, UnOp, Assign, Empty, Print
 class Interpreter:
     def __init__(self):
         self.scopes = []     # стек областей видимости
@@ -25,6 +25,9 @@ class Interpreter:
                     scope[node.name] = value
                     return
             self.scopes[-1][node.name] = value
+        elif isinstance(node, Print):
+            value = self.eval(node.val)
+            print(f"Print: {value}")
         # Empty: ничего не делаем
 
     def eval(self, node):
@@ -49,5 +52,9 @@ class Interpreter:
                 return left * right
             if right == 0:
                 raise Runtime("division by zero", node.line, node.col)
+            
+            if node.op == "mod":
+                return left % right
+            
             return left / right          # деление всегда вещественное
         raise RuntimeError(f"unknown node {node!r}")

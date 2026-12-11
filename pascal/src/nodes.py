@@ -30,6 +30,9 @@ class Assign:
         self.name = name
         self.expr = expr
 
+class Print:
+    def __init__(self, val,):
+        self.val = val
 
 class Block:
     def __init__(self, statements):

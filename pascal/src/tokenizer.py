@@ -29,6 +29,12 @@ DIGITS = "0123456789"
 LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
+def is_mod(word: str) -> bool:
+    return word.lower() == "mod"
+
+def is_print(word: str) -> bool:
+    return word.lower() == "print"
+
 def is_digit(c: str) -> bool:
     return c in DIGITS
 
@@ -50,6 +56,9 @@ def define(word: str) -> str:
     """Тип слова (последовательности букв/цифр/_)."""
     if is_keyword(word):
         return Type.BEGIN if word.lower() == "begin" else Type.END
+    if is_mod(word) or is_print(word):
+        return Type.OP
+
     return Type.ID
 
 
