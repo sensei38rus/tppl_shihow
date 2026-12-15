@@ -39,7 +39,7 @@ impl Lexer{
             self.next();
         } 
         let c = match self.peek(){Some(c) => c, None => return};
-        if c == '/' || self.chars.get(self.i+1).copied().unwrap_or_default() == '/'{
+        if c == '/' && self.chars.get(self.i+1).copied().unwrap_or_default() == '/'{
             while let Some(ch) = self.next(){
                 if ch == '\n'{
                     break;
@@ -50,30 +50,18 @@ impl Lexer{
         
         
     }
-    fn lex_color(&mut self, pos: Pos) -> Result<TokenKind, GlowErr>{
-        self.next();
-        let mut color:[u8; 3] =  [0;3];
-        for i in 0..3{
-            let first = match self.next(){
-                Some(c) => c,
-                None =>  return Err(GlowErr::Lex { pos, msg: "Invalid color: end of file" })
-            };
-            let second = match  self.next(){
-                Some(c) => c,
-                None =>  return Err(GlowErr::Lex { pos, msg: "Invalid color: end of file" })
-            };
-            let hex = first.to_string() + &second.to_string();
-            let dec = match u32::from_str_radix(&hex, 16){
-                Ok(v) => v,
-                Err(_) => return Err(GlowErr::Lex { pos, msg: "Invalid color: invalid numbers"})
-            };
-            color[i as usize] = dec as u8;
-            
-
+   fn lex_color(&mut self, pos: Pos) -> Result<TokenKind, GlowErr> {
+        self.next(); // '#'
+        let mut digits = String::new();
+        while let Some(c) = self.peek() {
+            if c.is_ascii_alphanumeric() { digits.push(c); self.next(); } else { break; }
         }
-        Ok(TokenKind::ColorLit(color[0], color[1], color[2]))
-
-    }
+        if digits.len() != 6 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err(GlowErr::Lex { pos, msg: format!("Invalid color literal '#{}': need exactly 6 hex digits", digits) });
+        }
+        let p = |s: &str| u8::from_str_radix(s, 16).unwrap();
+        Ok(TokenKind::ColorLit(p(&digits[0..2]), p(&digits[2..4]), p(&digits[4..6])))
+}
     fn lex_int(&mut self, pos: Pos) -> Result<TokenKind, GlowErr>{
         let mut num_str = String::new();
         while let Some(c) = self.peek(){
@@ -85,7 +73,7 @@ impl Lexer{
         }
         let num: u64 = match num_str.parse(){
             Ok(v) => v,
-            Err(_) => return Err(GlowErr::Lex { pos, msg: "Invalid number" })
+            Err(_) => return Err(GlowErr::Lex { pos, msg: "Invalid number".to_string() })
         }; 
         Ok(TokenKind::Int(num))
 
@@ -113,7 +101,7 @@ impl Lexer{
             "brightness" => Brightness,
             "ms" => Ms,
             "s" => S,
-            _other => return Err(GlowErr::Lex { pos, msg: "Unexcepted word" })
+            other => return Err(GlowErr::Lex { pos, msg: format!("Unexpected word: {}", other) })
         };
         Ok(kind)
 
@@ -136,7 +124,7 @@ impl Lexer{
                 '#' => self.lex_color(pos)?,
                 c if c.is_ascii_digit() => self.lex_int(pos)?,
                 c if c.is_ascii_alphabetic() => self.lex_word(pos)?,
-                _other => return  Err(GlowErr::Lex { pos, msg: "Unexcepted symbol" })
+                other => return  Err(GlowErr::Lex { pos, msg: format!("Unexpected symbol: {}", other)})
             };
             out.push(Token { kind, pos });
 

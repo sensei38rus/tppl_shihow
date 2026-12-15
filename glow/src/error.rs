@@ -9,7 +9,7 @@ pub struct Pos{
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum GlowErr{
-    Lex{pos: Pos, msg: &'static str},
+    Lex{pos: Pos, msg: String},
     Parse{pos: Pos, msg: String},
     Semantic{pos: Pos, msg: String},
     Device(String)
