@@ -1,38 +1,93 @@
 use crate::error::{GlowErr, Pos};
 use crate::token::{Token, TokenKind};
+use crate::ast::*;
+
 
 #[derive(Debug)]
 pub struct Parser{
     tokens: Vec<Token>,
     i: usize,
+    pos: Pos
 }
 
 impl Parser{
     pub fn new(tokens: Vec<Token>) -> Self{
-        Parser{tokens, i: 0}
+        Parser{tokens, i: 0, pos: Pos{line: 1, col: 1}}
     }
 
-    fn peek(&self) -> Option<Token>{
-        self.tokens.get(self.i).copied()
+    fn peek(&self) -> Token{
+        self.tokens[self.i]
     }
-    fn advance(&mut self) -> Option<Token>{
+    fn advance(&mut self) -> Token{
         let opt = self.peek();
-        self.i += 1;
+        if opt.kind != TokenKind::Eof{
+            self.i += 1;
+            self.pos = opt.pos;
+        }
         opt
     }
     fn expect(&mut self, kind: TokenKind, msg: &str) -> Result<Token, GlowErr>{
-        let opt = self.advance();
-        match opt{
-           Some(token) => {
-                if token.kind != kind{
-                    return Err(GlowErr::Parse { pos: token.pos, msg: String::from(msg)});
-                }
-                else {
-                    return Ok(token);
-                }
-           }
-           None => return  Err(GlowErr::Parse { pos: Pos{line: 0, col: 0}, msg: String::from(msg)})
+        let token = self.advance();
+        if token.kind != kind{
+            return Err(GlowErr::Parse { pos: token.pos, msg: String::from(msg)});
+        }
+        else {
+            return Ok(token);
+        }
+       
+    }
+
+    pub fn program(mut self) -> Result<Program, GlowErr>{
+        let t = self.expect(TokenKind::Leds, "Program must start with leds!")?;
+        let leds_pos = t.pos;
+        let leds = match self.advance().kind{
+            TokenKind::Int(v) => v,
+            other => return Err(GlowErr::Parse { pos: leds_pos, msg: format!("Invalid token: {}, int expected!", other)})
+
+        };
+        let mut stmts = Vec::new();
+        self.expect(TokenKind::Semi, "; expected")?;
+        while self.peek().kind != TokenKind::Eof{
+             let statement = self.statement()?;
+            stmts.push(statement);
+        } 
+        Ok(Program { leds, leds_pos, body: stmts })
+    }
+
+    fn statement(&mut self) -> Result<Stmt, GlowErr>{
+        let tok = self.advance();
+        let kind = match tok.kind{
+            TokenKind::Set => self.set()?,
+            _ => return Err(GlowErr::Parse { pos: tok.pos, msg: format!("Not a command: {}!", tok.kind) })
+        };
+        Ok(Stmt { pos: tok.pos, kind })
+    }
+
+
+    fn set(&mut self) -> Result<StmtKind, GlowErr>{
+        let target = self.target()?;
+        let t = self.advance();
+        match t.kind{
+            TokenKind::Color => self.set_color(target),
+            TokenKind::Brightness => self.set_brightness(target),
+            TokenKind::Eof => Err(GlowErr::Parse { pos: t.pos, msg: "Unexpected end of file".to_string() }),
+            other => Err(GlowErr::Parse { pos:  t.pos, msg: format!("Invalid target: {}", other) })
         }
     }
+
+    fn target(&mut self) -> Result<Target, GlowErr>{
+        let t = self.advance();
+        match t.kind{
+            TokenKind::All => Ok(Target::All),
+            TokenKind::Int(v) => Ok(Target::Led(v)),
+            TokenKind::Eof => Err(GlowErr::Parse { pos: t.pos, msg: "Unexpected end of file".to_string() }),
+            other => Err(GlowErr::Parse { pos:  t.pos, msg: format!("Invalid target: {}", other) })
+        }
+    }
+
+    fn set_color(&mut self, target: Target) -> Result<StmtKind, GlowErr>{
+        
+    }
+
     
 }
