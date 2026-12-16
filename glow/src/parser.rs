@@ -60,6 +60,7 @@ impl Parser{
             TokenKind::Set => self.set()?,
             _ => return Err(GlowErr::Parse { pos: tok.pos, msg: format!("Not a command: {}!", tok.kind) })
         };
+        self.expect(TokenKind::Semi, "; expected at the end of  statement")?;
         Ok(Stmt { pos: tok.pos, kind })
     }
 
@@ -86,7 +87,7 @@ impl Parser{
     }
 
     fn set_color(&mut self, target: Target) -> Result<StmtKind, GlowErr>{
-        
+
     }
 
     
