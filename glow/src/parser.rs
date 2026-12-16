@@ -1,4 +1,4 @@
-use crate::error::{GlowErr, Pos};
+use crate::error::{GlowErr};
 use crate::token::{Token, TokenKind};
 use crate::ast::*;
 
@@ -7,12 +7,12 @@ use crate::ast::*;
 pub struct Parser{
     tokens: Vec<Token>,
     i: usize,
-    pos: Pos
+   
 }
 
 impl Parser{
     pub fn new(tokens: Vec<Token>) -> Self{
-        Parser{tokens, i: 0, pos: Pos{line: 1, col: 1}}
+        Parser{tokens, i: 0}
     }
 
     fn peek(&self) -> Token{
@@ -22,7 +22,7 @@ impl Parser{
         let opt = self.peek();
         if opt.kind != TokenKind::Eof{
             self.i += 1;
-            self.pos = opt.pos;
+           
         }
         opt
     }
@@ -40,9 +40,10 @@ impl Parser{
     pub fn program(mut self) -> Result<Program, GlowErr>{
         let t = self.expect(TokenKind::Leds, "Program must start with leds!")?;
         let leds_pos = t.pos;
-        let leds = match self.advance().kind{
+        let token = self.advance();
+        let leds = match token.kind{
             TokenKind::Int(v) => v,
-            other => return Err(GlowErr::Parse { pos: leds_pos, msg: format!("Invalid token: {}, int expected!", other)})
+            other => return Err(GlowErr::Parse { pos: token.pos, msg: format!("Invalid token: {}, int expected!", other)})
 
         };
         let mut stmts = Vec::new();
@@ -58,12 +59,66 @@ impl Parser{
         let tok = self.advance();
         let kind = match tok.kind{
             TokenKind::Set => self.set()?,
-            _ => return Err(GlowErr::Parse { pos: tok.pos, msg: format!("Not a command: {}!", tok.kind) })
+            TokenKind::On => self.on()?,
+            TokenKind::Off => self.off()?,
+            TokenKind::Wait => self.wait()?,
+            TokenKind::Repeat => self.repeat()?,
+            other => return Err(GlowErr::Parse { pos: tok.pos, msg: format!("Not a command: {}!", other) })
         };
-        self.expect(TokenKind::Semi, "; expected at the end of  statement")?;
+
+        if tok.kind != TokenKind::Repeat{
+            self.expect(TokenKind::Semi, "; expected at the end of  statement")?;
+        }
         Ok(Stmt { pos: tok.pos, kind })
     }
 
+    fn wait(&mut self) -> Result<StmtKind, GlowErr>{
+        let token = self.advance();
+        let value = match token.kind{
+            TokenKind::Int(v) => v,
+            other => return Err(GlowErr::Parse { pos: token.pos, msg: format!("Unexpected value:{}! Int expected", other)})
+        };
+        let token = self.advance();
+        let unit = match token.kind {
+            TokenKind::Ms => TimeUnit::Ms,
+            TokenKind::S => TimeUnit::S,
+            other => return Err(GlowErr::Parse { pos: token.pos, msg: format!("Unexpected value:{}! Time unit expected", other)})
+        };
+        Ok(StmtKind::Wait { value, unit})
+    }
+
+    fn repeat(&mut self) -> Result<StmtKind, GlowErr>{
+        let token = self.advance();
+        let count = match token.kind{
+                TokenKind::Int(v) => v,
+                other => return Err(GlowErr::Parse { pos: token.pos, msg: format!("Invalid value: {}!, Int expected", other) })
+        };
+
+        let lbrace = self.expect(TokenKind::LBrace, "{ expected in repeat block")?;
+        let mut body = Vec::new();
+
+        loop{
+            match self.peek().kind{
+                TokenKind::RBrace => {self.advance(); break},
+                TokenKind::Eof => return Err(GlowErr::Parse { pos: lbrace.pos, msg: "Unclosed repeat block, } expected!".to_string() }),
+                _ => {
+                    let statement = self.statement()?;
+                    body.push(statement);
+                }
+            }
+        }
+        Ok(StmtKind::Repeat { count, body })
+    }
+
+    fn on(&mut self) -> Result<StmtKind, GlowErr>{
+        let target = self.target()?;
+        Ok(StmtKind::On(target))
+    }
+
+     fn off(&mut self) -> Result<StmtKind, GlowErr>{
+        let target = self.target()?;
+        Ok(StmtKind::Off(target))
+    }
 
     fn set(&mut self) -> Result<StmtKind, GlowErr>{
         let target = self.target()?;
@@ -71,7 +126,6 @@ impl Parser{
         match t.kind{
             TokenKind::Color => self.set_color(target),
             TokenKind::Brightness => self.set_brightness(target),
-            TokenKind::Eof => Err(GlowErr::Parse { pos: t.pos, msg: "Unexpected end of file".to_string() }),
             other => Err(GlowErr::Parse { pos:  t.pos, msg: format!("Invalid target: {}", other) })
         }
     }
@@ -81,7 +135,6 @@ impl Parser{
         match t.kind{
             TokenKind::All => Ok(Target::All),
             TokenKind::Int(v) => Ok(Target::Led(v)),
-            TokenKind::Eof => Err(GlowErr::Parse { pos: t.pos, msg: "Unexpected end of file".to_string() }),
             other => Err(GlowErr::Parse { pos:  t.pos, msg: format!("Invalid target: {}", other) })
         }
     }
@@ -90,7 +143,6 @@ impl Parser{
         let color = self.advance();
         let rgb = match color.kind{
             TokenKind::ColorLit(r,g ,b ) => Rgb(r,g,b),
-            TokenKind::Eof => return Err(GlowErr::Parse { pos: color.pos, msg: "Unexpected end of file".to_string() }),
             other => return Err(GlowErr::Parse { pos: color.pos, msg: format!("Invalid expression: {}!, Color expected", other) })
         };
         let kind = StmtKind::SetColor { target, color: rgb };
@@ -100,13 +152,18 @@ impl Parser{
         let token = self.advance();
         let value = match token.kind{
             TokenKind::Int(v) => v,
-            TokenKind::Eof => return Err(GlowErr::Parse { pos: token.pos, msg: "Unexpected end of file".to_string() }),
             other => return Err(GlowErr::Parse { pos: token.pos, msg: format!("Invalid expression: {}!, Color expected", other) })
         };
         let kind = StmtKind::SetBrightness { target, value };
+
+        let token = self.advance();
+        if token.kind != TokenKind::Percent{
+            return Err(GlowErr::Parse { pos: token.pos, msg: "% expected in set brightness".to_string() });
+        }
         Ok(kind)
     }
 
+  
     
     
 }

@@ -30,25 +30,19 @@ impl Lexer{
     fn pos(&self) -> Pos{
         Pos{line: self.line, col: self.col}
     }
-    fn skip_ws_and_comments(&mut self){
-
-        while let Some(c) = self.peek(){
-            if !c.is_whitespace(){
-                break;
-            }
-            self.next();
-        } 
-        let c = match self.peek(){Some(c) => c, None => return};
-        if c == '/' && self.chars.get(self.i+1).copied().unwrap_or_default() == '/'{
-            while let Some(ch) = self.next(){
-                if ch == '\n'{
-                    break;
+    fn skip_ws_and_comments(&mut self) {
+        loop {
+            match self.peek() {
+                Some(c) if c.is_whitespace() => { self.next(); }
+                Some('/') if self.chars.get(self.i + 1) == Some(&'/') => {
+                    while let Some(ch) = self.peek() {
+                        if ch == '\n' { break; }
+                        self.next();
+                    }
                 }
-                
+                _ => break,
             }
         }
-        
-        
     }
    fn lex_color(&mut self, pos: Pos) -> Result<TokenKind, GlowErr> {
         self.next(); // '#'
