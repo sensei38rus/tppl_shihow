@@ -49,7 +49,7 @@ impl Parser{
         self.expect(TokenKind::Semi, "; expected")?;
         while self.peek().kind != TokenKind::Eof{
              let statement = self.statement()?;
-            stmts.push(statement);
+             stmts.push(statement);
         } 
         Ok(Program { leds, leds_pos, body: stmts })
     }
@@ -87,8 +87,26 @@ impl Parser{
     }
 
     fn set_color(&mut self, target: Target) -> Result<StmtKind, GlowErr>{
-
+        let color = self.advance();
+        let rgb = match color.kind{
+            TokenKind::ColorLit(r,g ,b ) => Rgb(r,g,b),
+            TokenKind::Eof => return Err(GlowErr::Parse { pos: color.pos, msg: "Unexpected end of file".to_string() }),
+            other => return Err(GlowErr::Parse { pos: color.pos, msg: format!("Invalid expression: {}!, Color expected", other) })
+        };
+        let kind = StmtKind::SetColor { target, color: rgb };
+        Ok(kind)
+    }
+    fn set_brightness(&mut self, target: Target) -> Result<StmtKind, GlowErr>{
+        let token = self.advance();
+        let value = match token.kind{
+            TokenKind::Int(v) => v,
+            TokenKind::Eof => return Err(GlowErr::Parse { pos: token.pos, msg: "Unexpected end of file".to_string() }),
+            other => return Err(GlowErr::Parse { pos: token.pos, msg: format!("Invalid expression: {}!, Color expected", other) })
+        };
+        let kind = StmtKind::SetBrightness { target, value };
+        Ok(kind)
     }
 
+    
     
 }
