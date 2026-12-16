@@ -1,7 +1,7 @@
 use crate::error::Pos;
 
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Copy)]
 pub enum TokenKind{
     //keywords
     Leds, Set, On, Off, Wait, Repeat, All, Color, Brightness, Ms, S,
@@ -12,7 +12,7 @@ pub enum TokenKind{
     Eof,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Copy)]
 pub struct Token{
     pub kind: TokenKind,
     pub pos: Pos
