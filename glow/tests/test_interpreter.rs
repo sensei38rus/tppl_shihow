@@ -1,6 +1,7 @@
 use glow::ast::Rgb;
 use glow::error::GlowErr;
-use glow::interpreter::{Interpreter, Sink}; // если Sink у вас в другом модуле, поправьте путь
+use glow::interpreter::Interpreter;
+use glow::sink::Sink; // если Sink у вас в другом модуле, поправьте путь
 use glow::led::Led;
 use glow::lexer::Lexer;
 use glow::parser::Parser;

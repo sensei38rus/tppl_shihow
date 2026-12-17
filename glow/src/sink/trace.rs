@@ -1,4 +1,4 @@
-use crate::interpreter::Sink;
+use super::Sink;
 use crate::led::Led;
 use crate::error::GlowErr;
 

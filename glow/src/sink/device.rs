@@ -1,5 +1,5 @@
 use std::{fs::{File, OpenOptions}, io::{BufRead, BufReader, Write}, thread, time::Duration};
-use crate::interpreter::Sink;
+use super::Sink;
 use crate::led::Led;
 use crate::error::GlowErr;
 
