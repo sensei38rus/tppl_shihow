@@ -1,14 +1,13 @@
 use glow::ast::Rgb;
 use glow::error::GlowErr;
 use glow::interpreter::Interpreter;
-use glow::sink::Sink; // если Sink у вас в другом модуле, поправьте путь
+use glow::sink::Sink;
 use glow::led::Led;
 use glow::lexer::Lexer;
 use glow::parser::Parser;
 use glow::semantic::check;
 use glow::sink::trace::TraceSink;
 
-// ---------- вспомогательные приёмники ----------
 
 #[derive(Debug, Clone)]
 struct Event {
