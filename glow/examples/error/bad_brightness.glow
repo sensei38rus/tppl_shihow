@@ -1,0 +1,3 @@
+leds 2;
+set all brightness 101%;
+on 0;

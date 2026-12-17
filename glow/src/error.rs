@@ -23,7 +23,7 @@ impl Display for GlowErr{
           Lex{pos,msg} => write!(f, "Lexical error!: {}, {}:{}", msg, pos.line, pos.col),
           Parse{pos,msg} => write!(f, "Parsing error!: {}, {}:{}", msg, pos.line, pos.col),
           Semantic{pos,msg} => write!(f, "Semantic error!: {}, {}:{}", msg, pos.line, pos.col),
-          Device(msg) => write!(f, "Device errro!: {}", msg)
+          Device(msg) => write!(f, "Device error!: {}", msg)
         }
     }
 }

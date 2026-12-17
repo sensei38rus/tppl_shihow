@@ -67,7 +67,7 @@ impl Parser{
         };
 
         if tok.kind != TokenKind::Repeat{
-            self.expect(TokenKind::Semi, "; expected at the end of  statement")?;
+            self.expect(TokenKind::Semi, "; expected at the end of statement")?;
         }
         Ok(Stmt { pos: tok.pos, kind })
     }

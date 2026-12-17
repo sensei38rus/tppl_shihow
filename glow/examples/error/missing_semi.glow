@@ -1,0 +1,3 @@
+leds 2;
+set 0 color #FF0000
+on 0;
