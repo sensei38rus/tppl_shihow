@@ -3,3 +3,8 @@ pub mod token;
 pub mod lexer;
 pub mod parser;
 pub mod ast;
+pub mod semantic;
+pub mod led;
+pub mod protocol;
+pub mod interpreter;
+pub mod sink;
