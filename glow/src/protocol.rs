@@ -1,5 +1,5 @@
 use crate::led::Led;
-pub const FRAME_LEDS: usize = 8; // сверить с simulator.py!
+pub const FRAME_LEDS: usize = 8; 
 
 pub fn encode_frame(leds: &[Led]) -> String {
     let mut s = String::from("F");
