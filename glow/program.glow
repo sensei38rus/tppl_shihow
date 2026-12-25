@@ -1,0 +1,37 @@
+leds 8;
+set 0 color #ff0000;
+set 1 color #0015ff;
+set 2 color #4dff00;
+set 3 color #fff700;
+set 4 color #cc00ff;
+set 5 color #ff7300;
+set 6 color #ffffff;
+set 7 color #ff0000;
+set all brightness 100%;
+repeat 10 {
+  on 0;
+  wait 100ms;
+  off 0;
+  on 1;
+  wait 100ms;
+  off 1;
+  on 2;
+  wait 100 ms;
+  off 2;
+  on 3;
+  wait 100ms;
+  off 3;
+  on 4;
+  wait 100ms;
+  off 4;
+  on 5;
+  wait 100ms;
+  off 5;
+  on 6;
+  wait 100ms;
+  off 6;
+  on 7;
+  wait 100ms;
+  off 7;
+  wait 2s;
+}
